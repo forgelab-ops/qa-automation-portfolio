@@ -7,54 +7,63 @@ const testResults = [
     { id: 6, name: "Delete Policy", status: "SKIPPED", duration: 0 }
 ];
 
-console.log("===== TEST EXECUTION REPORT =====");
+function generateReport(results) {
+    const totalTests = results.length;
+    const passedTests = results.filter(test => test.status === "PASSED");
+    const failedTests = results.filter(test => test.status === "FAILED");
+    const skippedTests = results.filter(test => test.status === "SKIPPED");
+    const failedTestNames = failedTests.map(test => test.name);
+    const totalDuration = results.reduce((total, test) => total + test.duration, 0);
 
-function reportTestResults() {
-    //Total Tests
-    const totalTests = testResults.length;
-    //Total PASSED tests
-    const passedTests = testResults.filter(
-        test => test.status === "PASSED"
-    );
-    //Total FAILED tests
-    const failedTests = testResults.filter(
-        test => test.status === "FAILED"
-    );
-    //Total SKIPPED tests
-    const skippedTests = testResults.filter(
-        test => test.status === "SKIPPED"
-    );
-    //Failed test names
-    const failedTestsNames = testResults.filter(test => test.status === "FAILED").map(test => test.name).join(", ");
-    //Total duration:
-    const totalDuration = testResults.reduce(
-        (total, test) => total + test.duration,
-        0
-    );
-    //Success rate:
-    const successRate = (passedTests.length/totalTests)*100;
-    //Slowest test:
-    const slowestTest = testResults.reduce((max, current) =>
-        current.duration > max.duration ? current : max
-    );
-    
-    
+    // Proteção extra caso results venha vazio para evitar divisão por zero (NaN) ou erro no reduce
+    const successRate = totalTests > 0 ? (passedTests.length / totalTests) * 100 : 0;
+    const slowestTest = totalTests > 0 ? results.reduce((max, current) => current.duration > max.duration ? current : max)
+    : null;
 
-    console.log(`Total tests: ${totalTests}`);
-    console.log(`Passed tests: ${passedTests.length}`);
-    console.log(`Failed tests: ${failedTests.length}`);
-    console.log(`Skipped tests: ${skippedTests.length}`);
-    console.log();
-    console.log();
-    console.log(`Failed test names:\n${failedTestsNames}`);
-    console.log();
-    console.log();
-    console.log(`Total duration: ${totalDuration} ms`);
-    console.log(`Success rate: ${successRate}%`);
-    console.log(`Slowest test: ${slowestTest.name} (${slowestTest.duration} ms)`);
-
-    console.log("=================================")
-
+    return {
+        totalTests,
+        passedCount: passedTests.length,
+        failedCount: failedTests.length,
+        skippedCount: skippedTests.length,
+        failedTestNames,
+        totalDuration,
+        successRate,
+        slowestTest
+    };
 }
 
-reportTestResults();
+function printReport(report) {
+    console.log("===== TEST EXECUTION REPORT =====");
+    console.log(`Total tests: ${report.totalTests}`);
+    console.log(`Passed tests: ${report.passedCount}`);
+    console.log(`Failed tests: ${report.failedCount}`);
+    console.log(`Skipped tests: ${report.skippedCount}\n\n`);
+    console.log(`Failed test names:\n${report.failedTestNames.join(", ")}\n\n`);
+    console.log(`Total duration: ${report.totalDuration} ms`);
+    console.log(`Success rate: ${report.successRate}%`);
+    
+
+    if (report.slowestTest) {
+        console.log(`Slowest test: ${report.slowestTest.name} (${report.slowestTest.duration} ms)`);
+    } else {
+        console.log("Slowest test: N/A");
+    }
+
+    console.log("=================================")
+}
+
+// Saída para CI/CD (JSON)
+function exportJSON(report) {
+    return JSON.stringify(report, null, 2);
+}
+
+// Execução do Fluxo
+const report = generateReport(testResults);
+
+// Terminal
+printReport(report);
+
+// CI/CD
+const jsonOutput = exportJSON(report);
+console.log("\n===== JSON OUTPUT =====");
+console.log(jsonOutput);
